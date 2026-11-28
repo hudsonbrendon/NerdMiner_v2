@@ -163,6 +163,17 @@ void init_WifiManager()
 
     if (!nvMem.loadConfig(&Settings))
     {
+#ifdef PROV_WIFI_SSID
+        // Zero-touch provisioning baked in at build time (never committed): first boot after a
+        // fresh flash joins WiFi and mines to the given wallet without the captive portal.
+        Settings.PoolAddress = PROV_POOL_URL;
+        Settings.PoolPort = PROV_POOL_PORT;
+        strncpy(Settings.BtcWallet, PROV_WALLET, sizeof(Settings.BtcWallet) - 1);
+        Settings.Timezone = PROV_TIMEZONE;
+        WiFi.begin(PROV_WIFI_SSID, PROV_WIFI_PASS);  // persisted by the IDF, reused by autoConnect
+        for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+        if (WiFi.status() == WL_CONNECTED && nvMem.saveConfig(&Settings)) ESP.restart();
+#endif
         //No config file on internal flash.
         if (SDCrd.loadConfigFile(&Settings))
         {

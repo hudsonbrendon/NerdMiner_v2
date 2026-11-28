@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include "localApi.h"
 #include <esp_task_wdt.h>
 #include <OneButton.h>
 
@@ -215,6 +216,7 @@ void loop() {
   touchHandler.isTouched();
 #endif
   wifiManagerProcess(); // avoid delays() in loop when non-blocking and other long running code
+  localApiLoop();
 
   vTaskDelay(50 / portTICK_PERIOD_MS);
 }

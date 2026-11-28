@@ -55,6 +55,11 @@ volatile uint32_t valids; // increased if blockhash <= target
 // Track best diff
 double best_diff = 0.0;
 
+// Local API stats (hudsonbrendon/NerdMiner_v2 feat/local-api)
+volatile double g_pool_difficulty = DEFAULT_DIFFICULTY;
+volatile uint32_t g_accepted = 0;
+volatile uint32_t g_rejected = 0;
+
 // Variables to hold data from custom textboxes
 //Track mining stats in non volatile memory
 extern TSettings Settings;
@@ -433,12 +438,14 @@ void runStratumWorker(void *name) {
                                       }
                                       break;
           case MINING_SET_DIFFICULTY: parse_mining_set_difficulty(line, currentPoolDifficulty);
+                                      g_pool_difficulty = currentPoolDifficulty;
                                       break;
           case STRATUM_SUCCESS:       {
                                         unsigned long id = parse_extract_id(line);
                                         auto itt = s_submition_map.find(id);
                                         if (itt != s_submition_map.end())
                                         {
+                                          g_accepted++;
                                           if (itt->second->diff > best_diff)
                                             best_diff = itt->second->diff;
                                           if (itt->second->is32bit)
@@ -458,6 +465,7 @@ void runStratumWorker(void *name) {
                                         if (itt != s_submition_map.end())
                                         {
                                           Serial.printf("Refuse submition %d\n", id);
+                                          g_rejected++;
                                           s_submition_map.erase(itt);
                                         }
                                       }
@@ -1274,3 +1282,6 @@ void runMonitor(void *name)
     frame++;
   }
 }
+
+bool mining_pool_connected() { return client.connected(); }
+bool mining_subscribed() { return isMinerSuscribed; }
