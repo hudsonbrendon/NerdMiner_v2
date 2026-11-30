@@ -24,6 +24,12 @@
 #include "drivers/storage/nvMemory.h"
 #include "drivers/displays/display.h"
 #include "drivers/devices/device.h"
+#ifdef T_DISPLAY
+#include <TFT_eSPI.h>  // defines TFT_BL (backlight pin); needs device.h first
+#endif
+#ifndef TFT_BL
+#warning "TFT_BL undefined: display_on will always report true"
+#endif
 
 extern TSettings Settings;
 extern nvMemory nvMem;
@@ -109,7 +115,8 @@ static void handleInfo() {
   doc["pool_connected"] = mining_pool_connected();
   doc["pool_subscribed"] = mining_subscribed();
   doc["display_on"] = displayOn();
-  doc["screen"] = mMonitor.screen;
+  doc["screen"] = currentDisplayDriver->current_cyclic_screen;
+  doc["screens"] = currentDisplayDriver->num_cyclic_screens;
   JsonObject cfg = doc.createNestedObject("config");
   cfg["wallet"] = Settings.BtcWallet;
   cfg["pool_url"] = Settings.PoolAddress;
