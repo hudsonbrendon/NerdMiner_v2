@@ -92,7 +92,11 @@ static void handleInfo() {
   doc["uptime_s"] = (uint32_t)(millis() / 1000);
   doc["free_heap"] = ESP.getFreeHeap();
   doc["temperature_c"] = temperatureRead();
-  doc["state"] = mMonitor.NerdStatus == NM_hashing ? "hashing" : (mMonitor.NerdStatus == NM_Connecting ? "connecting" : "waiting_config");
+  // Upstream never sets NM_hashing on T-Display boards, so derive it from the stratum session.
+  const char *state = "waiting_config";
+  if (mining_subscribed() && hashrateKhs > 0) state = "hashing";
+  else if (mMonitor.NerdStatus != NM_waitingConfig) state = "connecting";
+  doc["state"] = state;
   doc["hashrate_khs"] = hashrateKhs;
   doc["total_hashes"] = totalHashesNow();
   doc["templates"] = templates;
