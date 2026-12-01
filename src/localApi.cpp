@@ -16,6 +16,7 @@
 #include <ESPmDNS.h>
 #include <Update.h>
 #include <ArduinoJson.h>
+#include <esp_system.h>
 
 #include "localApi.h"
 #include "version.h"
@@ -65,6 +66,21 @@ static void sampleHashrate() {
   lastSampleMs = now;
 }
 
+static const char *resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power_on";
+    case ESP_RST_SW: return "software";
+    case ESP_RST_PANIC: return "panic";
+    case ESP_RST_INT_WDT: return "interrupt_watchdog";
+    case ESP_RST_TASK_WDT: return "task_watchdog";
+    case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_DEEPSLEEP: return "deep_sleep";
+    case ESP_RST_EXT: return "external";
+    default: return "unknown";
+  }
+}
+
 static bool displayOn() {
 #ifdef TFT_BL
   return digitalRead(TFT_BL);
@@ -97,6 +113,7 @@ static void handleInfo() {
   doc["ssid"] = WiFi.SSID();
   doc["rssi"] = WiFi.RSSI();
   doc["uptime_s"] = (uint32_t)(millis() / 1000);
+  doc["reset_reason"] = resetReason();
   doc["free_heap"] = ESP.getFreeHeap();
   doc["temperature_c"] = temperatureRead();
   // Upstream never sets NM_hashing on T-Display boards, so derive it from the stratum session.
