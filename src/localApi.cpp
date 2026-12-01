@@ -41,6 +41,7 @@ extern double best_diff;
 extern volatile double g_pool_difficulty;
 extern volatile uint32_t g_accepted, g_rejected;
 extern volatile double g_best_hash_diff;
+extern volatile uint32_t g_candidates;
 bool mining_pool_connected();
 bool mining_subscribed();
 void reset_configuration();
@@ -128,6 +129,7 @@ static void handleInfo() {
   doc["blocks_found"] = valids;
   doc["best_difficulty"] = best_diff;
   doc["best_hash_difficulty"] = g_best_hash_diff;
+  doc["candidates_16bit"] = g_candidates;
   doc["accepted"] = g_accepted;
   doc["rejected"] = g_rejected;
   doc["pool_difficulty"] = g_pool_difficulty;
