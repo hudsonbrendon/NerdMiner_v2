@@ -59,6 +59,7 @@ double best_diff = 0.0;
 volatile double g_pool_difficulty = DEFAULT_DIFFICULTY;
 volatile uint32_t g_accepted = 0;
 volatile uint32_t g_rejected = 0;
+volatile double g_best_hash_diff = 0;  // best candidate seen locally, even below pool difficulty
 
 // Variables to hold data from custom textboxes
 //Track mining stats in non volatile memory
@@ -631,6 +632,7 @@ void minerWorkerSw(void * task_id)
         if (nerd_sha256d_baked(job->midstate, job->sha_buffer+64, job->bake, hash))
         {
           double diff_hash = diff_from_target(hash);
+          if (diff_hash > g_best_hash_diff) g_best_hash_diff = diff_hash;
           if (diff_hash > result->difficulty)
           {
             result->difficulty = diff_hash;
@@ -875,6 +877,7 @@ void minerWorkerHw(void * task_id)
 #endif
           //~5 per second
           double diff_hash = diff_from_target(hash);
+          if (diff_hash > g_best_hash_diff) g_best_hash_diff = diff_hash;
           if (diff_hash > result->difficulty)
           {
             if (isSha256Valid(hash))
@@ -1103,6 +1106,7 @@ void minerWorkerHw(void * task_id)
         {
           //~5 per second
           double diff_hash = diff_from_target(hash);
+          if (diff_hash > g_best_hash_diff) g_best_hash_diff = diff_hash;
           if (diff_hash > result->difficulty)
           {
             if (isSha256Valid(hash))
