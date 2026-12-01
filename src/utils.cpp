@@ -1,3 +1,4 @@
+#include <vector>
 
 #include <Arduino.h>
 #include "utils.h"
@@ -228,9 +229,13 @@ miner_data calculateMiningData(mining_subscribe& mWorker, mining_job mJob){
     
     //get coinbase - coinbase_hash_bin = hashlib.sha256(hashlib.sha256(binascii.unhexlify(coinbase)).digest()).digest()
     // Use char buffer instead of String concatenation to avoid memory leaks
-    static char coinbase_buffer[512]; // Static buffer to avoid repeated allocation
-    snprintf(coinbase_buffer, sizeof(coinbase_buffer), "%s%s%s%s", 
-             mJob.coinb1.c_str(), mWorker.extranonce1.c_str(), 
+    // Sized to the job: a fixed 512-byte buffer silently truncated longer coinbases
+    // (pools with more outputs) and the miner then hashed the wrong transaction.
+    std::vector<char> coinbase_vec(mJob.coinb1.length() + mWorker.extranonce1.length() +
+                                   mWorker.extranonce2.length() + mJob.coinb2.length() + 1);
+    char *coinbase_buffer = coinbase_vec.data();
+    snprintf(coinbase_buffer, coinbase_vec.size(), "%s%s%s%s",
+             mJob.coinb1.c_str(), mWorker.extranonce1.c_str(),
              mWorker.extranonce2.c_str(), mJob.coinb2.c_str());
     Serial.print("    coinbase: "); Serial.println(coinbase_buffer);
     size_t str_len = strlen(coinbase_buffer)/2;
@@ -321,7 +326,7 @@ miner_data calculateMiningData(mining_subscribe& mWorker, mining_job mJob){
       Serial.printf("%02x", mMiner.merkle_result[i]);
       snprintf(&merkle_root[i*2], 3, "%02x", mMiner.merkle_result[i]);
     }
-    merkle_root[65] = 0;
+    merkle_root[64] = 0;  // was [65]: one byte past the array on every new job
     Serial.println("");
 
     // calculate blockheader
